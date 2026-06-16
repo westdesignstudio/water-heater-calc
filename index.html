@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Water Heater Sizing · West Design Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;450;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#13171C;
+    --ink-2:#1C2229;
+    --paper:#F7F5F0;
+    --paper-2:#FFFFFF;
+    --line:#D8D2C6;
+    --line-soft:#E7E2D7;
+    --muted:#6E7078;
+    --muted-2:#9A9A9E;
+    --cold:#2E7FB0;
+    --cold-deep:#1F5E84;
+    --hot:#E5733A;
+    --hot-deep:#C24A24;
+    --gas:#E5733A;
+    --elec:#2E7FB0;
+    --ok:#3F7D54;
+    --warn:#B5841F;
+    --alert:#B0432A;
+    --r:14px;
+    --r-sm:10px;
+    --shadow:0 1px 0 rgba(19,23,28,.04), 0 8px 28px -16px rgba(19,23,28,.30);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:Inter,system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    line-height:1.5;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .wrap{max-width:560px;margin:0 auto;padding:26px 18px 64px}
+
+  /* ---------- header ---------- */
+  .eyebrow{
+    font:600 11px/1 "IBM Plex Mono",monospace;
+    letter-spacing:.22em;text-transform:uppercase;color:var(--muted);
+    display:flex;align-items:center;gap:8px;margin-bottom:14px;
+  }
+  .eyebrow::before{content:"";width:18px;height:1px;background:var(--ink);opacity:.5}
+  h1{
+    font:600 31px/1.04 "Space Grotesk",sans-serif;
+    letter-spacing:-.02em;margin:0 0 10px;
+  }
+  h1 .accent{
+    background:linear-gradient(90deg,var(--cold),var(--hot));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .sub{color:var(--muted);font-size:14.5px;max-width:46ch;margin:0 0 22px}
+  .basis{
+    display:flex;flex-wrap:wrap;gap:6px;margin:0 0 26px;
+  }
+  .chip{
+    font:500 10.5px/1 "IBM Plex Mono",monospace;letter-spacing:.06em;
+    color:var(--muted);border:1px solid var(--line);border-radius:999px;
+    padding:6px 10px;background:var(--paper-2);
+  }
+
+  /* ---------- type selector ---------- */
+  .label{
+    font:600 10.5px/1 "IBM Plex Mono",monospace;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--muted);margin:0 0 11px;
+  }
+  .types{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:30px}
+  .type{
+    text-align:left;cursor:pointer;background:var(--paper-2);
+    border:1px solid var(--line);border-radius:var(--r);padding:14px 14px 13px;
+    transition:border-color .15s, box-shadow .15s, transform .06s;
+    position:relative;overflow:hidden;
+  }
+  .type:active{transform:scale(.99)}
+  .type .fuel{
+    font:600 9.5px/1 "IBM Plex Mono",monospace;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--muted-2);margin-bottom:9px;display:block;
+  }
+  .type .form{font:600 17px/1.1 "Space Grotesk",sans-serif;letter-spacing:-.01em}
+  .type .method{font-size:11.5px;color:var(--muted);margin-top:3px}
+  .type[data-fuel="gas"]::after,.type[data-fuel="elec"]::after{
+    content:"";position:absolute;left:0;top:0;bottom:0;width:3px;opacity:0;transition:opacity .15s;
+  }
+  .type[data-fuel="gas"]::after{background:var(--gas)}
+  .type[data-fuel="elec"]::after{background:var(--elec)}
+  .type[aria-pressed="true"]{
+    border-color:var(--ink);box-shadow:var(--shadow);
+  }
+  .type[aria-pressed="true"]::after{opacity:1}
+  .type[aria-pressed="true"] .fuel{color:var(--ink)}
+
+  /* ---------- panels ---------- */
+  .panel{
+    background:var(--paper-2);border:1px solid var(--line-soft);
+    border-radius:var(--r);padding:18px 16px;margin-bottom:16px;box-shadow:var(--shadow);
+  }
+  .panel-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:16px}
+  .panel-head .label{margin:0}
+  .panel-note{font-size:11px;color:var(--muted-2)}
+
+  /* ---------- field rows ---------- */
+  .field{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 0;border-top:1px solid var(--line-soft)}
+  .field:first-of-type{border-top:none;padding-top:2px}
+  .field .fname{font-size:14px;font-weight:450}
+  .field .fhint{font-size:11px;color:var(--muted-2);margin-top:1px}
+  .stepper{display:flex;align-items:center;gap:0;flex:none}
+  .stepper button{
+    width:34px;height:34px;border:1px solid var(--line);background:var(--paper);
+    color:var(--ink);font-size:18px;line-height:1;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .stepper button:active{background:var(--line-soft)}
+  .stepper button:first-child{border-radius:var(--r-sm) 0 0 var(--r-sm)}
+  .stepper button:last-child{border-radius:0 var(--r-sm) var(--r-sm) 0}
+  .stepper .val{
+    min-width:40px;text-align:center;font:600 15px/1 "IBM Plex Mono",monospace;
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line);height:34px;
+    display:flex;align-items:center;justify-content:center;background:var(--paper-2);
+  }
+
+  /* number / slider inputs */
+  .ctrl{display:flex;align-items:center;gap:12px}
+  input[type="number"]{
+    width:74px;font:600 15px/1 "IBM Plex Mono",monospace;color:var(--ink);
+    border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 10px;text-align:right;
+    background:var(--paper-2);
+  }
+  input[type="number"]:focus{outline:none;border-color:var(--ink)}
+  .unit{font:500 12px/1 "IBM Plex Mono",monospace;color:var(--muted)}
+
+  .seg{display:flex;border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden;flex:none}
+  .seg button{
+    border:none;background:var(--paper-2);color:var(--muted);
+    font:500 12px/1 "IBM Plex Mono",monospace;letter-spacing:.03em;padding:8px 11px;cursor:pointer;
+  }
+  .seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+
+  .toggle{display:flex;align-items:center;gap:10px}
+  .sw{width:42px;height:25px;border-radius:999px;background:var(--line);position:relative;cursor:pointer;transition:background .15s;flex:none}
+  .sw::after{content:"";position:absolute;top:2px;left:2px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .15s}
+  .sw[aria-pressed="true"]{background:var(--cold)}
+  .sw[aria-pressed="true"]::after{transform:translateX(17px)}
+
+  .demand-total{
+    display:flex;align-items:baseline;justify-content:space-between;
+    margin-top:14px;padding-top:14px;border-top:1px solid var(--line);
+  }
+  .demand-total .t-label{font:600 11px/1 "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .demand-total .t-val{font:600 24px/1 "IBM Plex Mono",monospace;letter-spacing:-.01em}
+  .demand-total .t-val small{font-size:13px;color:var(--muted);font-weight:500;margin-left:4px}
+
+  /* ---------- result ---------- */
+  #result{
+    background:var(--ink);color:var(--paper);border:none;
+    border-radius:var(--r);padding:22px 18px;box-shadow:0 18px 44px -24px rgba(19,23,28,.7);
+    margin-top:24px;
+  }
+  #result .label{color:var(--muted-2)}
+  .rec-headline{font:600 28px/1.06 "Space Grotesk",sans-serif;letter-spacing:-.02em;margin:8px 0 4px}
+  .rec-headline .num{
+    background:linear-gradient(90deg,#7FC0E8,#F0A063);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .rec-detail{color:#C9C9CE;font-size:14px;margin-bottom:20px}
+
+  /* thermal bar — the signature */
+  .thermal{margin:6px 0 20px}
+  .thermal-track{
+    height:46px;border-radius:9px;overflow:hidden;position:relative;
+    background:linear-gradient(90deg,var(--cold-deep),var(--cold) 22%,#7E8C5E 50%,var(--hot) 80%,var(--hot-deep));
+  }
+  .thermal-track .marker{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.92)}
+  .thermal-track .marker span{
+    position:absolute;top:50%;transform:translateY(-50%);
+    font:600 11px/1 "IBM Plex Mono",monospace;color:#fff;white-space:nowrap;
+    text-shadow:0 1px 3px rgba(0,0,0,.45);
+  }
+  .thermal-track .m-in span{left:6px}
+  .thermal-track .m-out span{right:6px;text-align:right}
+  .thermal-track .rise-band{position:absolute;top:0;bottom:0;border-left:1px dashed rgba(255,255,255,.5);border-right:1px dashed rgba(255,255,255,.5)}
+  .thermal-cap{display:flex;justify-content:space-between;margin-top:8px;font:500 10.5px/1.3 "IBM Plex Mono",monospace;color:var(--muted-2)}
+
+  .breakdown{border-top:1px solid rgba(255,255,255,.12);padding-top:16px}
+  .brow{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;font-size:13px}
+  .brow .bk{color:#A9A9B0}
+  .brow .bv{font:500 13.5px/1 "IBM Plex Mono",monospace;color:var(--paper);text-align:right}
+  .brow.total{margin-top:6px;padding-top:13px;border-top:1px solid rgba(255,255,255,.12)}
+  .brow.total .bk{color:#fff;font-weight:600}
+  .brow.total .bv{font-size:16px;font-weight:600}
+
+  .flags{margin-top:18px;display:flex;flex-direction:column;gap:8px}
+  .flag{
+    display:flex;gap:9px;font-size:12.5px;line-height:1.45;color:#D7D7DB;
+    background:rgba(255,255,255,.05);border-radius:var(--r-sm);padding:11px 12px;
+    border-left:3px solid var(--muted);
+  }
+  .flag.ok{border-left-color:#5FB87E}
+  .flag.warn{border-left-color:#E0B14C}
+  .flag.alert{border-left-color:#E07A5C}
+  .flag b{color:#fff;font-weight:600}
+
+  /* standards footnote */
+  details.std{margin-top:16px;border-top:1px solid var(--line-soft);padding-top:14px}
+  details.std summary{
+    cursor:pointer;list-style:none;font:600 10.5px/1 "IBM Plex Mono",monospace;
+    letter-spacing:.16em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px;
+  }
+  details.std summary::-webkit-details-marker{display:none}
+  details.std summary::after{content:"+";margin-left:auto;font-size:15px}
+  details.std[open] summary::after{content:"−"}
+  details.std .std-body{font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:12px}
+  details.std .std-body p{margin:0 0 9px}
+  details.std .std-body b{color:var(--ink);font-weight:600}
+
+  .foot{margin-top:34px;text-align:center;font:500 11px/1.6 "IBM Plex Mono",monospace;color:var(--muted-2)}
+  .foot a{color:var(--muted);text-decoration:none;border-bottom:1px solid var(--line)}
+
+  .hidden{display:none !important}
+  @media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow">West Design Studio · Residential</div>
+  <h1>Water Heater <span class="accent">Sizing</span></h1>
+  <p class="sub">Size the right unit for the household and climate. Tank types size to peak hour demand (DOE First Hour Rating); tankless types size to peak simultaneous flow at the required temperature rise.</p>
+  <div class="basis">
+    <span class="chip">DOE FHR METHOD</span>
+    <span class="chip">ASHRAE 90.2 / 188</span>
+    <span class="chip">ASSE 1017</span>
+  </div>
+
+  <!-- TYPE SELECTOR -->
+  <p class="label">Unit type</p>
+  <div class="types" id="types">
+    <button class="type" data-type="tankless-gas" data-fuel="gas" aria-pressed="true">
+      <span class="fuel">Gas</span>
+      <div class="form">Tankless</div>
+      <div class="method">Sized by peak GPM</div>
+    </button>
+    <button class="type" data-type="tank-gas" data-fuel="gas" aria-pressed="false">
+      <span class="fuel">Gas</span>
+      <div class="form">Storage Tank</div>
+      <div class="method">Sized by first hour</div>
+    </button>
+    <button class="type" data-type="tankless-elec" data-fuel="elec" aria-pressed="false">
+      <span class="fuel">Electric</span>
+      <div class="form">Tankless</div>
+      <div class="method">Sized by peak GPM</div>
+    </button>
+    <button class="type" data-type="tank-elec" data-fuel="elec" aria-pressed="false">
+      <span class="fuel">Electric</span>
+      <div class="form">Storage Tank</div>
+      <div class="method">Sized by first hour</div>
+    </button>
+  </div>
+
+  <!-- CONDITIONS -->
+  <div class="panel">
+    <div class="panel-head"><p class="label">Conditions</p><span class="panel-note" id="climate-note">Phoenix supply ≈ 72°F</span></div>
+
+    <div class="field">
+      <div><div class="fname">Climate</div><div class="fhint">Sets incoming supply temperature</div></div>
+      <div class="seg" id="climate" role="group">
+        <button data-temp="72" aria-pressed="true">Hot</button>
+        <button data-temp="60" aria-pressed="false">Mild</button>
+        <button data-temp="45" aria-pressed="false">Cold</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <div><div class="fname">Incoming supply</div><div class="fhint">Groundwater into the building</div></div>
+      <div class="ctrl"><input type="number" id="t-in" value="72" min="35" max="85" step="1"><span class="unit">°F</span></div>
+    </div>
+
+    <div class="field">
+      <div><div class="fname">Delivery temp</div><div class="fhint">At the fixture · 120°F is comfortable + scald-safe</div></div>
+      <div class="ctrl"><input type="number" id="t-out" value="120" min="100" max="140" step="1"><span class="unit">°F</span></div>
+    </div>
+
+    <div class="field" id="row-store">
+      <div><div class="fname">Tank setpoint</div><div class="fhint">140°F stored for Legionella, tempered down</div></div>
+      <div class="ctrl"><input type="number" id="t-store" value="140" min="120" max="150" step="1"><span class="unit">°F</span></div>
+    </div>
+  </div>
+
+  <!-- TANKLESS DEMAND -->
+  <div class="panel" id="panel-flow">
+    <div class="panel-head"><p class="label">Peak simultaneous use</p>
+      <div class="toggle"><span class="panel-note">Low-flow</span><div class="sw" id="lowflow" role="switch" aria-pressed="true"></div></div>
+    </div>
+    <div id="flow-fixtures"></div>
+    <div class="demand-total"><span class="t-label">Peak flow</span><span class="t-val" id="flow-sum">0.0<small>GPM hot</small></span></div>
+  </div>
+
+  <!-- TANK DEMAND -->
+  <div class="panel hidden" id="panel-fhr">
+    <div class="panel-head"><p class="label">Busiest hour of the day</p><span class="panel-note">Count each use in your peak hour</span></div>
+    <div id="fhr-fixtures"></div>
+    <div class="demand-total"><span class="t-label">Peak hour demand</span><span class="t-val" id="fhr-sum">0<small>gal hot</small></span></div>
+  </div>
+
+  <!-- TANK CAPACITY (input rating) -->
+  <div class="panel hidden" id="panel-input">
+    <div class="panel-head"><p class="label">Burner / element</p><span class="panel-note" id="input-note"></span></div>
+    <div class="field" id="row-gasinput">
+      <div><div class="fname">Gas input</div><div class="fhint">Drives recovery rate</div></div>
+      <div class="seg" id="gasinput" role="group">
+        <button data-btu="36000" aria-pressed="false">36k</button>
+        <button data-btu="40000" aria-pressed="true">40k</button>
+        <button data-btu="50000" aria-pressed="false">50k</button>
+        <button data-btu="76000" aria-pressed="false">76k</button>
+      </div>
+    </div>
+    <div class="field hidden" id="row-elecinput">
+      <div><div class="fname">Element power</div><div class="fhint">Most homes on 4.5 kW · 240V</div></div>
+      <div class="seg" id="elecinput" role="group">
+        <button data-kw="3.8" aria-pressed="false">3.8 kW</button>
+        <button data-kw="4.5" aria-pressed="true">4.5 kW</button>
+        <button data-kw="5.5" aria-pressed="false">5.5 kW</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="result">
+    <p class="label">Recommended</p>
+    <div class="rec-headline" id="rec-headline">—</div>
+    <div class="rec-detail" id="rec-detail">—</div>
+
+    <div class="thermal">
+      <div class="thermal-track" id="thermal">
+        <div class="rise-band" id="rise-band"></div>
+        <div class="marker m-in" id="m-in" style="left:30%"><span id="m-in-lbl">72°F in</span></div>
+        <div class="marker m-out" id="m-out" style="left:80%"><span id="m-out-lbl">120°F out</span></div>
+      </div>
+      <div class="thermal-cap"><span id="cap-cold">35°F</span><span id="cap-rise">RISE 48°F</span><span id="cap-hot">140°F</span></div>
+    </div>
+
+    <div class="breakdown" id="breakdown"></div>
+    <div class="flags" id="flags"></div>
+  </div>
+
+  <!-- STANDARDS -->
+  <details class="std">
+    <summary>Methodology &amp; standards</summary>
+    <div class="std-body" id="std-body"></div>
+  </details>
+
+  <div class="foot">
+    WEST DESIGN STUDIO · westdesign.studio<br>
+    Sizing guide for design. Confirm with manufacturer ratings &amp; local code.
+  </div>
+
+</div>
+
+<script>
+"use strict";
+
+/* ---------- data ---------- */
+// DOE peak-hour worksheet: average gallons of hot water per use
+const FHR_USES = [
+  {id:"shower", name:"Shower", gal:20, hint:"20 gal each"},
+  {id:"bath",   name:"Bath",   gal:20, hint:"20 gal each"},
+  {id:"shave",  name:"Shaving",gal:2,  hint:"2 gal each"},
+  {id:"hands",  name:"Hand & face wash", gal:4, hint:"4 gal each"},
+  {id:"hair",   name:"Hair wash", gal:4, hint:"4 gal each"},
+  {id:"dishhand", name:"Dishes by hand", gal:4, hint:"4 gal each"},
+  {id:"dishwash", name:"Dishwasher run", gal:6, hint:"6 gal each"},
+  {id:"prep",   name:"Food prep", gal:5, hint:"5 gal each"},
+  {id:"laundry",name:"Clothes washer", gal:7, hint:"7 gal each"}
+];
+
+// Fixture hot-water flow, GPM. [standard, low-flow]
+const FLOW_FIX = [
+  {id:"shower",  name:"Shower",          std:2.5, low:1.6, hint:"running at once"},
+  {id:"tub",     name:"Tub fill",        std:4.0, low:4.0, hint:"running at once"},
+  {id:"bathfauc",name:"Bathroom faucet", std:1.5, low:0.8, hint:"running at once"},
+  {id:"kitchen", name:"Kitchen faucet",  std:1.5, low:1.2, hint:"running at once"},
+  {id:"dish",    name:"Dishwasher",      std:1.5, low:1.0, hint:"running at once"},
+  {id:"laundry", name:"Clothes washer",  std:2.0, low:1.5, hint:"running at once"}
+];
+
+// standard nominal storage sizes available
+const TANK_SIZES = [30,40,50,66,75,80];
+
+const state = {
+  type:"tankless-gas",
+  tIn:72, tOut:120, tStore:140,
+  lowflow:true,
+  gasBtu:40000,
+  elecKw:4.5,
+  flow:{},   // id -> count
+  fhr:{}     // id -> count
+};
+FLOW_FIX.forEach(f=>state.flow[f.id]=0);
+FHR_USES.forEach(u=>state.fhr[u.id]=0);
+// sensible defaults so the page is alive on load
+state.flow.shower=2; state.flow.kitchen=1;
+state.fhr.shower=2; state.fhr.dishwash=1; state.fhr.hands=2;
+
+const C = 500;        // 8.33 lb/gal * 60 min, BTU per GPM per °F
+const GAS_EFF = {nc:0.82, cond:0.95}; // tankless thermal efficiency
+const TANK_GAS_RE = 0.76;             // storage gas recovery efficiency
+const TANK_ELEC_RE = 0.98;
+
+/* ---------- helpers ---------- */
+const $ = s=>document.querySelector(s);
+const isTank = ()=>state.type.startsWith("tank");
+const isGas  = ()=>state.type.endsWith("gas");
+const isTankless = ()=>state.type.startsWith("tankless");
+function clampTemps(){
+  if(state.tOut <= state.tIn) state.tOut = state.tIn + 1;
+}
+
+/* ---------- build fixture rows ---------- */
+function stepperRow(container, list, store, valueFn){
+  container.innerHTML = "";
+  list.forEach(item=>{
+    const hintTxt = typeof valueFn==="function" ? valueFn(item) : item.hint;
+    const row = document.createElement("div");
+    row.className="field";
+    row.innerHTML = `
+      <div><div class="fname">${item.name}</div><div class="fhint">${hintTxt}</div></div>
+      <div class="stepper" data-id="${item.id}">
+        <button data-d="-1" aria-label="decrease">−</button>
+        <div class="val">${store[item.id]}</div>
+        <button data-d="1" aria-label="increase">+</button>
+      </div>`;
+    container.appendChild(row);
+  });
+}
+function buildFlow(){
+  stepperRow($("#flow-fixtures"), FLOW_FIX, state.flow, f=>{
+    const g = (state.lowflow?f.low:f.std).toFixed(1);
+    return `${g} GPM each · ${f.hint}`;
+  });
+}
+function buildFhr(){
+  stepperRow($("#fhr-fixtures"), FHR_USES, state.fhr, u=>u.hint);
+}
+
+/* ---------- calculations ---------- */
+function peakFlow(){
+  return FLOW_FIX.reduce((s,f)=> s + state.flow[f.id]*(state.lowflow?f.low:f.std), 0);
+}
+function peakHour(){
+  return FHR_USES.reduce((s,u)=> s + state.fhr[u.id]*u.gal, 0);
+}
+function recoveryGPH(){ // for tanks: storage setpoint - incoming
+  const dT = Math.max(1, state.tStore - state.tIn);
+  if(isGas()) return (state.gasBtu*TANK_GAS_RE)/(8.33*dT);
+  return (3412*state.elecKw*TANK_ELEC_RE)/(8.33*dT);
+}
+
+/* ---------- render result ---------- */
+function render(){
+  clampTemps();
+  const dT = state.tOut - state.tIn;
+  const bd = $("#breakdown"), fl = $("#flags");
+  bd.innerHTML=""; fl.innerHTML="";
+
+  // thermal bar: map 35..150 across track
+  const lo=35, hi=150, span=hi-lo;
+  const inPct = Math.max(0,Math.min(100,(state.tIn-lo)/span*100));
+  const outPct= Math.max(0,Math.min(100,(state.tOut-lo)/span*100));
+  $("#m-in").style.left = inPct+"%";
+  $("#m-out").style.left= outPct+"%";
+  $("#m-in-lbl").textContent = state.tIn+"°F in";
+  $("#m-out-lbl").textContent = state.tOut+"°F out";
+  $("#rise-band").style.left = inPct+"%";
+  $("#rise-band").style.width = (outPct-inPct)+"%";
+  $("#cap-rise").textContent = "RISE "+dT+"°F";
+
+  const row=(k,v)=>`<div class="brow"><span class="bk">${k}</span><span class="bv">${v}</span></div>`;
+  const total=(k,v)=>`<div class="brow total"><span class="bk">${k}</span><span class="bv">${v}</span></div>`;
+  const flag=(cls,html)=>{const d=document.createElement("div");d.className="flag "+cls;d.innerHTML=html;fl.appendChild(d);};
+
+  if(isTankless()){
+    const gpm = peakFlow();
+    const outBtu = gpm * C * dT;            // required output BTU/hr
+    let headline, detail, bhtml;
+
+    if(isGas()){
+      const inBtuNC = outBtu/GAS_EFF.nc, inBtuCond = outBtu/GAS_EFF.cond;
+      headline = `<span class="num">${Math.round(inBtuCond/1000)}k</span> BTU/hr unit`;
+      detail = `Condensing tankless rated to deliver ${gpm.toFixed(1)} GPM at a ${dT}°F rise.`;
+      bhtml = row("Peak flow", gpm.toFixed(1)+" GPM")
+            + row("Temp rise", dT+" °F")
+            + row("Heat required", Math.round(outBtu).toLocaleString()+" BTU/hr")
+            + row("Non-condensing input", Math.round(inBtuNC).toLocaleString()+" BTU/hr")
+            + total("Condensing input", Math.round(inBtuCond).toLocaleString()+" BTU/hr");
+    } else {
+      const kw = outBtu/3412;
+      const amps = (kw*1000)/240;
+      headline = `<span class="num">${kw.toFixed(1)}</span> kW unit`;
+      detail = `Electric tankless to deliver ${gpm.toFixed(1)} GPM at a ${dT}°F rise.`;
+      bhtml = row("Peak flow", gpm.toFixed(1)+" GPM")
+            + row("Temp rise", dT+" °F")
+            + row("Heat required", Math.round(outBtu).toLocaleString()+" BTU/hr")
+            + row("Draw @ 240V", Math.round(amps)+" A")
+            + total("Power required", kw.toFixed(1)+" kW");
+    }
+    $("#rec-headline").innerHTML = headline;
+    $("#rec-detail").textContent = detail;
+    bd.innerHTML = bhtml;
+
+    if(gpm<=0){ flag("warn","Add the fixtures that might run <b>at the same time</b> to size the unit."); }
+    if(state.tIn>=68){ flag("ok",`Warm <b>${state.tIn}°F</b> supply means a small rise. Tankless performs at full flow here.`); }
+    else if(state.tIn<=50){ flag("warn",`Cold <b>${state.tIn}°F</b> supply forces a large rise. Output drops sharply, size up or consider two units.`); }
+    if(!isGas()){
+      const kw=outBtu/3412, amps=(kw*1000)/240;
+      if(kw>=18){
+        flag("alert",`At <b>${kw.toFixed(0)} kW</b> this draws about <b>${Math.round(amps)} A</b> at 240V. Whole-house electric tankless is panel-heavy here. Confirm service capacity or stage smaller point-of-use units.`);
+      }
+    }
+    if(state.tOut>120){ flag("warn",`Delivery above 120°F raises scald risk. Pair with a mixing valve (ASSE 1017).`); }
+
+  } else {
+    // TANK
+    const need = peakHour();
+    const rec = recoveryGPH();
+    // FHR ~= 0.70 * nominal + recovery(1hr). Solve nominal so FHR >= need.
+    const usable = 0.70;
+    let nominalNeed = Math.max(0,(need - rec)/usable);
+    // pick smallest standard size whose modeled FHR meets demand
+    let pick = TANK_SIZES.find(s=> (usable*s + rec) >= need) || TANK_SIZES[TANK_SIZES.length-1];
+    const fhrPick = usable*pick + rec;
+
+    $("#rec-headline").innerHTML = `<span class="num">${pick}</span> gallon tank`;
+    $("#rec-detail").textContent = `${isGas()?"Gas":"Electric"} storage with a first hour rating near ${Math.round(fhrPick)} gal, covering a ${Math.round(need)} gal peak hour.`;
+
+    bd.innerHTML =
+        row("Peak hour demand", Math.round(need)+" gal")
+      + row("Recovery rate", rec.toFixed(0)+" gal/hr @ "+(state.tStore-state.tIn)+"°F rise")
+      + row("Usable storage (70%)", Math.round(usable*pick)+" gal")
+      + total("First hour rating", Math.round(fhrPick)+" gal");
+
+    if(need<=0){ flag("warn","Count the uses in your <b>busiest hour</b> to size the tank."); }
+    if(fhrPick>=need && need>0){ flag("ok",`A <b>${pick} gal</b> ${isGas()?"gas":"electric"} unit meets the ${Math.round(need)} gal peak with ${Math.round(fhrPick-need)} gal of headroom.`); }
+    if(!isGas()){
+      flag("warn","Electric recovers slowly. If the peak hour is heavy, prefer more storage over a faster element, or consider a heat pump water heater.");
+    } else {
+      flag("ok","Gas recovers fast, so storage can run smaller than an equivalent electric tank.");
+    }
+    if(state.tStore>=140 && state.tOut<=120){
+      flag("ok","Storing at <b>140°F</b> and tempering to 120°F controls Legionella (ASHRAE 188) while staying scald-safe (ASSE 1017). Add a thermostatic mixing valve.");
+    } else if(state.tStore<140){
+      flag("warn","Storing below 140°F raises Legionella risk in stored water (ASHRAE 188).");
+    }
+  }
+
+  // standards text
+  $("#std-body").innerHTML = isTank() ? `
+    <p><b>First Hour Rating (FHR).</b> Tanks are sized to the busiest hour, not the whole day. The DOE worksheet assigns average hot-water gallons to each activity; their sum in your peak hour is the demand. Pick a unit whose labeled FHR is within a gallon or two of that number.</p>
+    <p><b>Recovery.</b> Gas input × efficiency ÷ (8.33 × rise) gives gallons reheated per hour. FHR is modeled here as roughly 70% of stored volume plus one hour of recovery.</p>
+    <p><b>Comfort & safety.</b> Store at 140°F for Legionella control (ASHRAE 188), then temper to 120°F at the fixture with a mixing valve (ASSE 1017). 120°F is the comfort/scald balance point.</p>` : `
+    <p><b>Flow, not storage.</b> Tankless units have no reserve, so they are sized to the peak <i>simultaneous</i> flow and the temperature rise that flow needs. Required heat = GPM × 500 × rise (°F).</p>
+    <p><b>Climate drives capacity.</b> The same unit delivers far more flow on warm Phoenix supply (small rise) than on cold supply. Always size to your real incoming temperature.</p>
+    <p><b>Electric caveat.</b> Whole-house electric tankless can need 80&ndash;150 A of dedicated service. Confirm panel capacity before specifying.</p>
+    <p><b>Comfort & safety.</b> Set delivery at 120°F; add a mixing valve (ASSE 1017) if running hotter for a recirculation loop.</p>`;
+}
+
+/* ---------- UI wiring ---------- */
+function syncPanels(){
+  $("#panel-flow").classList.toggle("hidden", !isTankless());
+  $("#panel-fhr").classList.toggle("hidden", isTankless());
+  $("#panel-input").classList.toggle("hidden", isTankless());
+  $("#row-store").classList.toggle("hidden", isTankless());
+  $("#row-gasinput").classList.toggle("hidden", !isGas());
+  $("#row-elecinput").classList.toggle("hidden", isGas());
+  $("#input-note").textContent = isGas()? "Sets recovery speed" : "Sets recovery speed";
+}
+
+document.querySelectorAll("#types .type").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    document.querySelectorAll("#types .type").forEach(b=>b.setAttribute("aria-pressed","false"));
+    btn.setAttribute("aria-pressed","true");
+    state.type = btn.dataset.type;
+    syncPanels(); render();
+  });
+});
+
+// climate preset
+$("#climate").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  $("#climate").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));
+  b.setAttribute("aria-pressed","true");
+  state.tIn = +b.dataset.temp;
+  $("#t-in").value = state.tIn;
+  const noteMap={72:"Phoenix supply ≈ 72°F",60:"Mild supply ≈ 60°F",45:"Cold supply ≈ 45°F"};
+  $("#climate-note").textContent = noteMap[state.tIn]||"";
+  render();
+});
+
+$("#t-in").addEventListener("input",e=>{ state.tIn=+e.target.value||state.tIn; render(); });
+$("#t-out").addEventListener("input",e=>{ state.tOut=+e.target.value||state.tOut; render(); });
+$("#t-store").addEventListener("input",e=>{ state.tStore=+e.target.value||state.tStore; render(); });
+
+// lowflow toggle
+$("#lowflow").addEventListener("click",()=>{
+  state.lowflow=!state.lowflow;
+  $("#lowflow").setAttribute("aria-pressed", state.lowflow?"true":"false");
+  buildFlow(); render();
+});
+
+// gas input seg
+$("#gasinput").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  $("#gasinput").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));
+  b.setAttribute("aria-pressed","true"); state.gasBtu=+b.dataset.btu; render();
+});
+$("#elecinput").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  $("#elecinput").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));
+  b.setAttribute("aria-pressed","true"); state.elecKw=+b.dataset.kw; render();
+});
+
+// steppers (delegated)
+function bindSteppers(container, store, rebuild){
+  container.addEventListener("click",e=>{
+    const btn=e.target.closest("button[data-d]"); if(!btn) return;
+    const id=btn.closest(".stepper").dataset.id;
+    store[id]=Math.max(0,(store[id]||0)+(+btn.dataset.d));
+    btn.closest(".stepper").querySelector(".val").textContent=store[id];
+    render();
+  });
+}
+bindSteppers($("#flow-fixtures"), state.flow);
+bindSteppers($("#fhr-fixtures"), state.fhr);
+
+/* ---------- init ---------- */
+buildFlow(); buildFhr(); syncPanels(); render();
+</script>
+</body>
+</html>
